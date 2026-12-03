@@ -1,0 +1,28 @@
+# Local Postgres + pgvector for ScoutBot's knowledge base.
+#
+# Uses Docker Hardened Image (DHI) pgvector. Pulling requires a one-time login:
+#   docker login dhi.io
+# Start / stop:
+#   docker compose up -d
+#   docker compose down        # keeps data; add -v to wipe the volume
+#
+# Values come from .env (compose reads it automatically for ${...} interpolation).
+# Only the POSTGRES_* variables are passed to the container, never the API key.
+
+services:
+  db:
+    image: dhi.io/pgvector:0.8-pg18 # runtime variant: non-root, no shell
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scoutbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-scoutbot}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # localhost only
+    volumes:
+      # DHI keeps PGDATA at /var/lib/postgresql/<major>/data, so mount the parent.
+      - pgvector-data:/var/lib/postgresql
+    restart: unless-stopped
+    # No healthcheck: the runtime image has no shell, and pg_isready isn't documented for it.
+
+volumes:
+  pgvector-data:
