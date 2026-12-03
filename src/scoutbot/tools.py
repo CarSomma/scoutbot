@@ -1,7 +1,8 @@
 """Definitions of tools and their corresponding Python functions."""
 
 import logging
-from typing import Callable
+from collections.abc import Callable
+from typing import Any
 
 from scoutbot.interfaces import CustomerRepository, ToolHandlers, Toolset
 from scoutbot.schema import EscalateInput, LookupCustomerInput, TriageResult
@@ -11,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 # --- Tool definitions (what the model sees) -----------------------------------
 
-TRIAGE_TOOL = {
+TRIAGE_TOOL: dict[str, Any] = {
     "name": "support_ticket_triage",
     "description": (
         "Triages support tickets and suggests the appropriate owner, priority, "
@@ -21,7 +22,7 @@ TRIAGE_TOOL = {
     "input_schema": TriageResult.model_json_schema(),
 }
 
-LOOKUP_CUSTOMER_TOOL = {
+LOOKUP_CUSTOMER_TOOL: dict[str, Any] = {
     "name": "lookup_customer",
     "description": (
         "Look up a customer by ID. Returns their plan, account age in days and "
@@ -32,7 +33,7 @@ LOOKUP_CUSTOMER_TOOL = {
     "input_schema": LookupCustomerInput.model_json_schema(),
 }
 
-ESCALATE_TOOL = {
+ESCALATE_TOOL: dict[str, Any] = {
     "name": "escalate_to_human",
     "description": (
         "Hand the ticket to a human agent, with a short reason. A human must approve "
@@ -45,7 +46,7 @@ ESCALATE_TOOL = {
 
 # Server tool: runs on Anthropic's side, so it has no Python handler.
 # https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools#zdr-and-allowed-callers
-WEB_FETCH_TOOL = {
+WEB_FETCH_TOOL: dict[str, Any] = {
     "type": "web_fetch_20260209",  # version that does dynamic filtering
     "name": "web_fetch",
     "max_uses": 5,
@@ -57,10 +58,12 @@ WEB_FETCH_TOOL = {
 # --- Tool functions (what runs when the model calls a tool) -------------------
 # Every handler returns a str: that is what gets sent back to the model.
 
+
 def make_lookup_handler(customers: CustomerRepository) -> Callable[..., str]:
     """Wrap customers.lookup so the tool returns the customer as JSON text."""
 
     def lookup_customer(customer_id: str) -> str:
+        """Return the customer as JSON text for the model."""
         return customers.lookup(customer_id).model_dump_json()
 
     return lookup_customer
@@ -82,6 +85,7 @@ def make_escalate_handler(approve: Callable[[str], bool]) -> Callable[..., str]:
     """Wrap escalate_to_human in a gate: it only runs if `approve(reason)` says yes."""
 
     def escalate(reason: str) -> str:
+        """Escalate only if a human approves; otherwise tell the model it was rejected."""
         if not approve(reason):
             # Rejection is a normal observation, not an error: the loop goes on.
             logger.info("Escalation rejected by human")
@@ -111,7 +115,9 @@ def make_tool_handlers(
     }
 
 
-def make_toolset(customers: CustomerRepository, approve: Callable[[str], bool]) -> Toolset:
+def make_toolset(
+    customers: CustomerRepository, approve: Callable[[str], bool]
+) -> Toolset:
     """Bundle the tool definitions, their handlers and the final tool's name."""
     return Toolset(
         definitions=TOOLS,
