@@ -1,3 +1,1 @@
-def main() -> None:
-    print("Hello from scoutbot!")
-    print("Called from the __init__.py")
+"""ScoutBot: triage customer support tickets with Anthropic."""
