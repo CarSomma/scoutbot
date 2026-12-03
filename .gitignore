@@ -224,3 +224,6 @@ __marimo__/
 
 # Visual Studio Code specific files and directories
 .vscode/
+
+# Mac Stuff
+.DS_Store
