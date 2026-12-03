@@ -13,6 +13,6 @@ If the ticket could be caused by a payment provider outage, check https://status
 Always finish by calling support_ticket_triage. Never ask questions."""
 
 
-
 def build_prompt(customer_id: str, ticket: str) -> str:
+    """Fill the triage prompt template with the customer ID and ticket text."""
     return PROMPT_TEMPLATE.format(customer_id=customer_id, ticket=ticket)
